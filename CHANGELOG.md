@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/atc-net/atc-rest-client/compare/v2.7.0...v2.8.0) (2026-12-17)
+
+
+### New features
+
+* **response:** fail a success that does not answer the request ([318f80a](https://github.com/atc-net/atc-rest-client/commit/318f80a0e984a3d8d00ae18c21e3c1f3b65f0188))
+
 ## [2.7.0](https://github.com/atc-net/atc-rest-client/compare/v2.6.0...v2.7.0) (2026-10-22)
 
 
