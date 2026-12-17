@@ -44,6 +44,9 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
             Method = method,
         };
 
+        // A followed redirect may send the request on as another method: the response builder compares the two
+        RequestMethodStamp.Set(message, method);
+
         foreach (var parameter in headerMapper)
         {
             message.Headers.Add(parameter.Key, parameter.Value);
@@ -121,6 +124,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
         foreach (var formField in formFields)
         {
             var stringContent = new StringContent(formField.Value);
+
             if (formField.ContentType is not null)
             {
                 var mediaType = MediaTypeHeaderValue.Parse(formField.ContentType);
@@ -136,6 +140,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
         foreach (var file in streamFiles)
         {
             var streamContent = new StreamContent(file.Stream);
+
             if (file.ContentType is not null)
             {
                 streamContent.Headers.ContentType = MediaTypeHeaderValue.Parse(file.ContentType);
@@ -155,6 +160,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
         foreach (var fileContent in contentFormFiles!)
         {
             byte[] bytes;
+
             using (var stream = fileContent.OpenReadStream())
             {
                 using var memoryStream = new MemoryStream();
@@ -163,6 +169,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
             }
 
             var bytesContent = new ByteArrayContent(bytes);
+
             if (fileContent.ContentType is not null)
             {
                 bytesContent.Headers.ContentType = MediaTypeHeaderValue.Parse(fileContent.ContentType);
@@ -352,6 +359,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
 
         var escapedName = Uri.EscapeDataString(name);
         var sb = new StringBuilder();
+
         foreach (var value in values.OfType<object>())
         {
             var wireValue = Uri.EscapeDataString(WireValueFormatter.ToWireString(value));
@@ -395,6 +403,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
         var urlBuilder = new StringBuilder();
 
         urlBuilder.Append(template);
+
         foreach (var parameter in pathMapper)
         {
             urlBuilder.Replace($"{{{parameter.Key}}}", Uri.EscapeDataString(parameter.Value));
@@ -626,6 +635,7 @@ internal class MessageRequestBuilder : IMessageRequestBuilder
         }
 
         List<IFileContent>? result = null;
+
         foreach (var item in enumerable)
         {
             if (item is null || !TryWrapAsFileContent(item, out var wrapped))
