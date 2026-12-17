@@ -143,8 +143,10 @@ public static class ServiceCollectionExtensions
         }
     }
 
-    // A JsonSerializerOptions registered in the service collection is used as before, when the serializer was
-    // registered by type and the options were injected into its constructor.
+    /// <summary>
+    /// A JsonSerializerOptions registered in the service collection is used as before, when the serializer was
+    /// registered by type and the options were injected into its constructor.
+    /// </summary>
     private static IContractSerializer CreateDefaultContractSerializer(
         IServiceProvider serviceProvider)
         => new DefaultJsonContractSerializer(

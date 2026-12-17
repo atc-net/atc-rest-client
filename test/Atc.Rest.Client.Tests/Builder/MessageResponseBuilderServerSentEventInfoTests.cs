@@ -13,6 +13,7 @@ public sealed class MessageResponseBuilderServerSentEventInfoTests
         get
         {
             var data = new TheoryData<StreamFraming>();
+
             foreach (var framing in Enum.GetValues<StreamFraming>().Where(x => x != StreamFraming.ServerSentEvents))
             {
                 data.Add(framing);
@@ -115,6 +116,7 @@ public sealed class MessageResponseBuilderServerSentEventInfoTests
 
         // Act
         var ids = new List<string?>();
+
         await foreach (var item in result.Content!)
         {
             ids.Add(result.LastEventId);
@@ -268,6 +270,7 @@ public sealed class MessageResponseBuilderServerSentEventInfoTests
         using var result = await sut.BuildStreamingEndpointResponseAsync<SuccessResponse>(StreamFraming.ServerSentEvents);
 
         var ids = new List<string?>();
+
         await foreach (var item in result.Content!)
         {
             ids.Add(result.LastEventId);

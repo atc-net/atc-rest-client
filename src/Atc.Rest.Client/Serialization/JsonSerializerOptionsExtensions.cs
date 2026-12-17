@@ -44,4 +44,4 @@ public static class JsonSerializerOptionsExtensions
 
         return result;
     }
-}
+}

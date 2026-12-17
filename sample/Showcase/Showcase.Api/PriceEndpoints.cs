@@ -16,11 +16,15 @@ public static class PriceEndpoints
     private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(350);
     private static readonly string[] Symbols = ["ATC", "NET", "SSE", "API"];
 
-    // One market for every connection, so a client that comes back finds the prices where it left them
+    /// <summary>
+    /// One market for every connection, so a client that comes back finds the prices where it left them
+    /// </summary>
     private static readonly Dictionary<string, decimal> Prices = Symbols.ToDictionary(x => x, _ => 100m, StringComparer.Ordinal);
     private static readonly Lock PricesLock = new();
 
-    // Raised by DropAsync; a stream that sees it change cuts its connection
+    /// <summary>
+    /// Raised by DropAsync; a stream that sees it change cuts its connection
+    /// </summary>
     private static long drops;
 
     /// <summary>

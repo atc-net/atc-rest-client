@@ -25,6 +25,7 @@ internal sealed class JsonArrayElementLimitStream : RecordLimitStream
         for (var i = 0; i < bytes.Length; i++)
         {
             Count(bytes[i]);
+
             if (length > MaxLength)
             {
                 return i;
@@ -39,6 +40,7 @@ internal sealed class JsonArrayElementLimitStream : RecordLimitStream
         if (inString)
         {
             length++;
+
             if (escaped)
             {
                 escaped = false;
@@ -63,6 +65,7 @@ internal sealed class JsonArrayElementLimitStream : RecordLimitStream
                 break;
             case (byte)'[' or (byte)'{':
                 depth++;
+
                 if (depth > 1)
                 {
                     length++;

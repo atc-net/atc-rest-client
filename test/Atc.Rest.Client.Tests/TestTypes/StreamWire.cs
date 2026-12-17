@@ -1,6 +1,8 @@
 namespace Atc.Rest.Client.Tests.TestTypes;
 
-// What a server writes for a stream of JSON records in each framing.
+/// <summary>
+/// What a server writes for a stream of JSON records in each framing.
+/// </summary>
 internal static class StreamWire
 {
     public const string Boundary = "part-boundary";
@@ -10,6 +12,7 @@ internal static class StreamWire
         get
         {
             var data = new TheoryData<StreamFraming>();
+
             foreach (var framing in Enum.GetValues<StreamFraming>())
             {
                 data.Add(framing);
@@ -30,11 +33,21 @@ internal static class StreamWire
             _ => throw new ArgumentOutOfRangeException(nameof(framing), framing, message: null),
         };
 
-    // What comes before the first record.
+    /// <summary>
+    /// What comes before the first record.
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <returns>The text before the first record.</returns>
     public static string Open(StreamFraming framing)
         => framing == StreamFraming.JsonArray ? "[" : string.Empty;
 
-    // One record; once it is written, the reader has all it needs to yield the item.
+    /// <summary>
+    /// One record; once it is written, the reader has all it needs to yield the item.
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <param name="json">The JSON of the record.</param>
+    /// <param name="isLast">Whether it is the last record of a JSON array.</param>
+    /// <returns>The text of the record.</returns>
     public static string Record(
         StreamFraming framing,
         string json,
@@ -49,7 +62,11 @@ internal static class StreamWire
             _ => throw new ArgumentOutOfRangeException(nameof(framing), framing, message: null),
         };
 
-    // What comes after the last record.
+    /// <summary>
+    /// What comes after the last record.
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <returns>The text after the last record.</returns>
     public static string Close(StreamFraming framing)
         => framing switch
         {
@@ -58,7 +75,11 @@ internal static class StreamWire
             _ => string.Empty,
         };
 
-    // The start of a record that the peer never ends.
+    /// <summary>
+    /// The start of a record that the peer never ends.
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <returns>The text of a record that is never ended.</returns>
     public static string OpenRecord(StreamFraming framing)
         => framing switch
         {
@@ -70,7 +91,11 @@ internal static class StreamWire
             _ => throw new ArgumentOutOfRangeException(nameof(framing), framing, message: null),
         };
 
-    // The bytes of a record that count towards the limit besides its JSON.
+    /// <summary>
+    /// The bytes of a record that count towards the limit besides its JSON.
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <returns>The bytes besides the JSON.</returns>
     public static int RecordOverhead(StreamFraming framing)
         => framing == StreamFraming.ServerSentEvents ? "data: ".Length : 0;
 
@@ -79,6 +104,7 @@ internal static class StreamWire
         params string[] records)
     {
         var wire = new StringBuilder(Open(framing));
+
         for (var i = 0; i < records.Length; i++)
         {
             wire.Append(Record(framing, records[i], isLast: i == records.Length - 1));

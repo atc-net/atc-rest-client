@@ -1,6 +1,9 @@
 namespace Atc.Rest.Client.Tests.TestTypes;
 
-// A result class as a generator emits it: built from the response the builder made.
+/// <summary>
+/// A result class as a generator emits it: built from the response the builder made.
+/// </summary>
+/// <typeparam name="T">The type of an item.</typeparam>
 internal sealed class DerivedStreamingEndpointResponse<T> : StreamingEndpointResponse<T>
 {
     public DerivedStreamingEndpointResponse(

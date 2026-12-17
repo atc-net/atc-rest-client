@@ -232,6 +232,7 @@ public sealed class MessageRequestBuilderWireFormatTests
     {
         var original = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo(culture);
+
         try
         {
             action();

@@ -16,4 +16,4 @@ internal sealed class TestableStreamingEndpointResponse<T> : StreamingEndpointRe
         HttpStatusCode expectedStatusCode,
         string propertyName)
         => InvalidContentAccessException(expectedStatusCode, propertyName);
-}
+}

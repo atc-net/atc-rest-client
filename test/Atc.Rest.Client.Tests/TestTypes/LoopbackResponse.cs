@@ -26,6 +26,7 @@ internal sealed class LoopbackResponse
     {
         var head = new StringBuilder();
         head.Append(CultureInfo.InvariantCulture, $"HTTP/1.1 {(int)statusCode} {statusCode}\r\n");
+
         if (contentType is not null)
         {
             head.Append(CultureInfo.InvariantCulture, $"Content-Type: {contentType}\r\n");
@@ -41,11 +42,16 @@ internal sealed class LoopbackResponse
         return WriteToSocketAsync(Encoding.ASCII.GetBytes(head.ToString()));
     }
 
-    // Completes when the client has closed the connection (or sent more, which a test client does not).
+    /// <summary>
+    /// Completes when the client has closed the connection (or sent more, which a test client does not).
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the connection has ended.</returns>
     public async Task WaitForDisconnectAsync(
         CancellationToken cancellationToken)
     {
         var buffer = new byte[1];
+
         try
         {
             while (await stream.ReadAsync(buffer, cancellationToken) > 0)

@@ -38,7 +38,9 @@ internal static class WireValueFormatter
             _ => value.ToString() ?? string.Empty,
         };
 
-    // DateOnly and TimeOnly don't exist in netstandard2.0, so they are recognized by name.
+    /// <summary>
+    /// DateOnly and TimeOnly don't exist in netstandard2.0, so they are recognized by name.
+    /// </summary>
     private static string? GetFormat(object value)
         => value.GetType().FullName switch
         {

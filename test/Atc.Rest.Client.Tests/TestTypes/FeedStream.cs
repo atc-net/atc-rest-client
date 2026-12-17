@@ -1,7 +1,9 @@
 namespace Atc.Rest.Client.Tests.TestTypes;
 
-// A response body the test feeds chunk by chunk: one read returns (at most) one chunk, so the test decides where
-// the reader sees a chunk boundary - which a socket does not guarantee - and how much it has been given.
+/// <summary>
+/// A response body the test feeds chunk by chunk: one read returns (at most) one chunk, so the test decides where
+/// the reader sees a chunk boundary - which a socket does not guarantee - and how much it has been given.
+/// </summary>
 internal sealed class FeedStream : Stream
 {
     private readonly Channel<byte[]> chunks = Channel.CreateUnbounded<byte[]>();
@@ -28,6 +30,7 @@ internal sealed class FeedStream : Stream
     public static FeedStream From(params byte[][] chunks)
     {
         var stream = new FeedStream();
+
         foreach (var chunk in chunks)
         {
             stream.Feed(chunk);

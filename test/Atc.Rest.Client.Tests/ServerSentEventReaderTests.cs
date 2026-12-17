@@ -6,7 +6,9 @@ public sealed class ServerSentEventReaderTests
     private const string ItemB = "data: {\"name\":\"b\"}\n";
     private const string ItemC = "data: {\"name\":\"c\"}\n";
 
-    // Ids 1, none, 3
+    /// <summary>
+    /// Ids 1, none, 3
+    /// </summary>
     private const string Wire =
         "id: 1\n" + ItemA + "\n" +
         ItemB + "\n" +
@@ -25,6 +27,7 @@ public sealed class ServerSentEventReaderTests
 
         // Act
         var ids = new List<string?>();
+
         await foreach (var item in result.Content!)
         {
             ids.Add(result.LastEventId);
@@ -59,6 +62,7 @@ public sealed class ServerSentEventReaderTests
 
         // Act
         var ids = new List<string?>();
+
         await foreach (var item in result.Content!)
         {
             ids.Add(result.LastEventId);
@@ -275,7 +279,9 @@ public sealed class ServerSentEventReaderTests
     private SuccessResponse? Deserialize(string json)
         => serializer.Deserialize<SuccessResponse>(json);
 
-    // The same stream through the builder and through the reader that is handed out
+    /// <summary>
+    /// The same stream through the builder and through the reader that is handed out
+    /// </summary>
     private async Task<StreamingEndpointResponse<SuccessResponse>> BuildAsync(
         string way,
         HttpResponseMessage response)

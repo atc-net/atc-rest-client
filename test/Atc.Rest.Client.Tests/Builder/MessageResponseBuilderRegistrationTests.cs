@@ -22,6 +22,7 @@ public sealed class MessageResponseBuilderRegistrationTests
         get
         {
             var data = new TheoryData<string, HttpStatusCode>();
+
             foreach (var kind in ResponseKinds)
             {
                 foreach (var statusCode in Enum.GetValues<HttpStatusCode>().Distinct().Where(x => (int)x >= 400))

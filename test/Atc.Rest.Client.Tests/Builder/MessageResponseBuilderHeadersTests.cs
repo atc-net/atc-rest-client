@@ -20,6 +20,7 @@ public sealed class MessageResponseBuilderHeadersTests
         get
         {
             var data = new TheoryData<string, HttpStatusCode>();
+
             foreach (var kind in ResponseKinds)
             {
                 data.Add(kind, HttpStatusCode.OK);

@@ -56,6 +56,7 @@ internal sealed class Utf8LineReader
                 cancellationToken.ThrowIfCancellationRequested();
                 available = await stream.ReadChunkAsync(readBuffer, cancellationToken).ConfigureAwait(false);
                 position = 0;
+
                 if (available == 0)
                 {
                     if (line.Length == 0)
@@ -72,6 +73,7 @@ internal sealed class Utf8LineReader
             {
                 // The line feed of a CRLF whose carriage return already ended the line
                 skipLineFeed = false;
+
                 if (readBuffer[position] == LineFeed)
                 {
                     position++;
@@ -123,6 +125,7 @@ internal sealed class Utf8LineReader
         }
 
         isFirstLine = false;
+
         if (line.Length >= 3 && line[0] == 0xEF && line[1] == 0xBB && line[2] == 0xBF)
         {
             lineOffset = 3;

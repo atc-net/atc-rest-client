@@ -54,21 +54,18 @@ internal sealed class StreamedRequestContent<T> : HttpContent
         Stream stream,
         CancellationToken cancellationToken)
     {
-        if (Interlocked.Exchange(ref sent, 1) == 1)
-        {
-            throw new InvalidOperationException(
-                "A streamed request body is sent once: its records are read as they are written, so a retry or a redirect cannot send them again. " +
-                "The first attempt's failure is the cause - turn off the retries of an HttpClient resilience handler for this request.");
-        }
+        MarkSent();
 
         var enumerator = records.GetAsyncEnumerator(cancellationToken);
         var next = default(ValueTask<bool>);
         var pending = false;
         var disposeLater = false;
+
         try
         {
             next = enumerator.MoveNextAsync();
             pending = true;
+
             while (true)
             {
                 // The source makes the request wait: what is written goes to the server now
@@ -78,6 +75,7 @@ internal sealed class StreamedRequestContent<T> : HttpContent
                 }
 
                 pending = false;
+
                 if (!await next.ConfigureAwait(false))
                 {
                     break;
@@ -119,6 +117,7 @@ internal sealed class StreamedRequestContent<T> : HttpContent
         CancellationToken cancellationToken)
     {
         var json = record is null ? "null" : serializer.Serialize(record);
+
         if (!isSequence)
         {
             // A line break of an indenting serializer is whitespace (JSON escapes one inside a string), so a record
@@ -127,6 +126,7 @@ internal sealed class StreamedRequestContent<T> : HttpContent
         }
 
         var bytes = Encoding.UTF8.GetBytes(json);
+
         if (isSequence)
         {
             await StreamedRequestFraming.WriteAsync(stream, StreamedRequestFraming.RecordSeparator, cancellationToken).ConfigureAwait(false);
@@ -134,5 +134,18 @@ internal sealed class StreamedRequestContent<T> : HttpContent
 
         await StreamedRequestFraming.WriteAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
         await StreamedRequestFraming.WriteAsync(stream, StreamedRequestFraming.LineFeed, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A streamed body is sent once: the second send throws.
+    /// </summary>
+    private void MarkSent()
+    {
+        if (Interlocked.Exchange(ref sent, 1) == 1)
+        {
+            throw new InvalidOperationException(
+                "A streamed request body is sent once: its records are read as they are written, so a retry or a redirect cannot send them again. " +
+                "The first attempt's failure is the cause - turn off the retries of an HttpClient resilience handler for this request.");
+        }
     }
 }

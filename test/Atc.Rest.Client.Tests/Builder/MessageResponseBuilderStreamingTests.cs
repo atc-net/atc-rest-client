@@ -161,6 +161,7 @@ public sealed class MessageResponseBuilderStreamingTests
 
         // Act
         var items = new List<string?>();
+
         await foreach (var item in sut.BuildStreamingResponseAsync<string>())
         {
             items.Add(item);
@@ -183,6 +184,7 @@ public sealed class MessageResponseBuilderStreamingTests
 
         // Act
         var items = new List<string?>();
+
         await foreach (var item in sut.BuildStreamingResponseAsync<string>())
         {
             items.Add(item);
@@ -210,6 +212,7 @@ public sealed class MessageResponseBuilderStreamingTests
 
         // Act
         var items = new List<string?>();
+
         await foreach (var item in sut.BuildStreamingResponseAsync<string>())
         {
             items.Add(item);
@@ -240,6 +243,7 @@ public sealed class MessageResponseBuilderStreamingTests
 
         // Act
         var items = new List<int?>();
+
         await foreach (var item in sut.BuildStreamingResponseAsync<int>())
         {
             items.Add(item);
@@ -266,6 +270,7 @@ public sealed class MessageResponseBuilderStreamingTests
 
         // Act
         var items = new List<int?>();
+
         await foreach (var item in sut.BuildStreamingResponseAsync<int>())
         {
             items.Add(item);

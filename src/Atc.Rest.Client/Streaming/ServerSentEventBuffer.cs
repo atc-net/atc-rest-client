@@ -138,19 +138,23 @@ internal sealed class ServerSentEventBuffer
         length = 0;
     }
 
-    // A retry time is ASCII digits only, by the standard; anything else - and a number no client could wait for -
-    // is ignored.
+    /// <summary>
+    /// A retry time is ASCII digits only, by the standard; anything else - and a number no client could wait for -
+    /// is ignored.
+    /// </summary>
     private static bool TryParseMilliseconds(
         ReadOnlySpan<byte> value,
         out int milliseconds)
     {
         milliseconds = 0;
+
         if (value.IsEmpty)
         {
             return false;
         }
 
         long number = 0;
+
         foreach (var digit in value)
         {
             if (digit is < (byte)'0' or > (byte)'9')

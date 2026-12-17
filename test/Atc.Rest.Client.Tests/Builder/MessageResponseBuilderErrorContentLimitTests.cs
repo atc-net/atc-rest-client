@@ -176,6 +176,7 @@ public sealed class MessageResponseBuilderErrorContentLimitTests
     {
         // Arrange
         var content = new ByteArrayContent(body);
+
         if (contentType is not null)
         {
             content.Headers.TryAddWithoutValidation("Content-Type", contentType);

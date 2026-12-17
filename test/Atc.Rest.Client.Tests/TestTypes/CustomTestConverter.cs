@@ -13,4 +13,4 @@ internal sealed class CustomTestConverter : JsonConverter<string>
         string value,
         JsonSerializerOptions options)
         => writer.WriteStringValue(value);
-}
+}

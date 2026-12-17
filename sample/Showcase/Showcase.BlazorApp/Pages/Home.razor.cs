@@ -130,7 +130,9 @@ public sealed partial class Home : IDisposable
         isResumed = false;
     }
 
-    // One response, read to its end - from the start, or after the last event of the response before it.
+    /// <summary>
+    /// One response, read to its end - from the start, or after the last event of the response before it.
+    /// </summary>
     private async Task ReadAsync(
         Stopwatch clock,
         CancellationToken cancellationToken)
@@ -165,8 +167,10 @@ public sealed partial class Home : IDisposable
         status = "The server ended the stream";
     }
 
-    // A stream can be continued when it has ids - of the five framings only server-sent events have - and it was
-    // the connection that failed, not a record that was refused.
+    /// <summary>
+    /// A stream can be continued when it has ids - of the five framings only server-sent events have - and it was
+    /// the connection that failed, not a record that was refused.
+    /// </summary>
     private bool CanResume(
         Exception exception,
         CancellationToken cancellationToken)
@@ -191,7 +195,9 @@ public sealed partial class Home : IDisposable
         }
     }
 
-    // StreamReadOptions.OnEvent: what an event says besides its data, just before its item is yielded
+    /// <summary>
+    /// StreamReadOptions.OnEvent: what an event says besides its data, just before its item is yielded
+    /// </summary>
     private void Show(ServerSentEventInfo info)
     {
         eventName = info.EventName ?? "(unnamed)";
@@ -207,6 +213,7 @@ public sealed partial class Home : IDisposable
 
         log.Insert(0, new LogEntry(elapsedMilliseconds, tick, isResumed));
         isResumed = false;
+
         if (log.Count > LogLength)
         {
             log.RemoveAt(log.Count - 1);
@@ -252,7 +259,7 @@ public sealed partial class Home : IDisposable
         {
             using var result = await Prices.StreamHugeAsync(HugeLimit, CancellationToken.None);
 
-            await foreach (var tick in result.Content!)
+            await foreach (var tick in result.Content!.WithCancellation(CancellationToken.None))
             {
                 hugeOutcome.Add($"Item #{tick?.Sequence}: {tick?.Symbol} {Format(tick?.Price ?? 0)}");
             }

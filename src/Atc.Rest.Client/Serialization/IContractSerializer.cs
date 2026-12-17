@@ -65,4 +65,4 @@ public interface IContractSerializer
     IAsyncEnumerable<T?> DeserializeAsyncEnumerable<T>(
         Stream stream,
         CancellationToken cancellationToken = default);
-}
+}
