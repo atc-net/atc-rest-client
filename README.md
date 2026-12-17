@@ -43,6 +43,7 @@ A lightweight and flexible REST client library for .NET, providing a clean abstr
       - [Custom Response Processing](#custom-response-processing)
       - [Plain Text Responses](#plain-text-responses)
       - [The Default Response and Responses per Media Type](#the-default-response-and-responses-per-media-type)
+      - [A Success That Is Not the Answer](#a-success-that-is-not-the-answer)
       - [Error Response Deserialization Resilience](#error-response-deserialization-resilience)
       - [Error Bodies with Non-Text Media Types](#error-bodies-with-non-text-media-types)
       - [The Limit on an Error Body](#the-limit-on-an-error-body)
@@ -80,6 +81,7 @@ A lightweight and flexible REST client library for .NET, providing a clean abstr
 - 📎 **Multipart Form Data**: File upload support with Stream-based API
 - 📤 **Binary Uploads**: Raw binary stream uploads (application/octet-stream)
 - 💾 **Binary Responses**: Handle file downloads with byte[] or Stream responses
+- ↪️ **A Redirect Is No Answer**: A sign-in or gateway page where a followed redirect landed, or the answer to the GET a POST was sent on as, is not a success
 - 📝 **Plain Text Responses**: First-class `text/plain` handling that bypasses JSON deserialization
 - 🌊 **Streaming Support**: IAsyncEnumerable streaming for large datasets with proper lifecycle management
 - 📡 **Server-Sent Events**: Read a `text/event-stream` as typed items, one by one as they arrive - heartbeats skipped, typed errors and headers included
@@ -569,6 +571,14 @@ if (streamResponse.IsSuccess)
 }
 ```
 
+**Media types:** `AddSuccessResponse(HttpStatusCode.OK)` takes a file of any media type but a page (`text/html`,
+`application/xhtml+xml`): that is where a followed redirect lands, at a sign-in. A download of a page registers its media
+type - or a range that includes it - and the page is the file:
+
+```csharp
+responseBuilder.AddSuccessResponse(HttpStatusCode.OK, "text/html"); // or "text/*", "*/*"
+```
+
 **File names:** `FileName` prefers the RFC 5987 `filename*` parameter over `filename`. For `Content-Disposition: attachment; filename="Rapport-_.pdf"; filename*=UTF-8''Rapport-%C3%85.pdf` (what ASP.NET Core sends for non-ASCII names), `FileName` is `Rapport-Å.pdf`.
 
 **Errors:** a download endpoint's errors carry the same information as any other endpoint's. Register the error types on the builder, and read the typed error, the raw text, the content type and the headers:
@@ -592,7 +602,7 @@ if (!binaryResponse.IsSuccess)
 }
 ```
 
-> **Note:** `IsSuccess` for binary responses follows the HTTP status (2xx). A 3xx response (an unfollowed redirect or a `304 Not Modified`) is therefore not a success, and its body is returned as `ErrorContent`. `BuildResponseAsync` likewise reports 3xx as not successful and reads the body as text. `HttpClient` follows redirects by default, so this only happens when redirects are disabled or for conditional requests.
+> **Note:** `IsSuccess` for binary responses follows the HTTP status (2xx), or the registration of the status (`AddSuccessResponse` / `AddErrorResponse`), as for `BuildResponseAsync`. A 3xx response (an unfollowed redirect or a `304 Not Modified`) is therefore not a success unless it is registered as one, and its body is returned as `ErrorContent`. Nor is a success that is not the answer: a page where a followed redirect landed ([A Success That Is Not the Answer](#a-success-that-is-not-the-answer)). `BuildResponseAsync` likewise reports 3xx as not successful and reads the body as text. `HttpClient` follows redirects by default, so this only happens when redirects are disabled or for conditional requests.
 
 ### 🌊 Streaming Responses (IAsyncEnumerable)
 
@@ -623,6 +633,11 @@ await foreach (var item in responseBuilder.BuildStreamingResponseAsync<DataItem>
     }
 }
 ```
+
+The enumeration is empty for an error status, which it has no way to show. A success that is not the answer - a
+sign-in page where a followed redirect landed - throws a `RestClientDeserializationException` with the status and the
+text instead, so it is not taken for an empty stream
+([A Success That Is Not the Answer](#a-success-that-is-not-the-answer)).
 
 #### Option 2: Managed Lifecycle Streaming (Recommended) ✨
 
@@ -701,7 +716,8 @@ if (!streamingResponse.IsSuccess)
 }
 ```
 
-- `IsSuccess` follows the HTTP status (2xx), as for the binary responses.
+- `IsSuccess` follows the HTTP status (2xx) or the registration of the status, as for the binary responses; a page
+  where a followed redirect landed is no success ([A Success That Is Not the Answer](#a-success-that-is-not-the-answer)).
 - `ErrorContentObject` is the error body deserialized to the type registered for the status code
   (`AddErrorResponse<T>`), or the text itself for `AddErrorTextResponse`. An error body that is empty or cannot be
   deserialized never throws: the object is `null` and `ErrorContent` has the text.
@@ -1180,6 +1196,11 @@ else
 > of nothing is still the text the API declared). A response registered without a body (`AddSuccessResponse(statusCode)`)
 > stays no content (`null`). Character encoding follows the `Content-Type` charset.
 
+A text registration takes text of any media type, an HTML page too. When the API declares one text media type, name it:
+`AddSuccessTextResponse(HttpStatusCode.OK, "text/plain")`. A page (`text/html`) is then not taken for the answer - see
+[A Success That Is Not the Answer](#a-success-that-is-not-the-answer). A range names several: `text/*`, `*/*`; it takes
+what the status code's registration without a media type does not.
+
 #### The Default Response and Responses per Media Type
 
 A body type is registered per status code. An API declares two things beyond that, and both have a registration of
@@ -1217,14 +1238,87 @@ The type for a response is looked up in this order:
 
 1. the registration for its **status code and media type**
 2. the registration for its **status code**
-3. the **default** - for an error response only
+3. the registration for its **status code and the most specific range of media types** that includes it: `text/*`
+   before `*/*`, whichever was registered first
+4. the **default** - for an error response only
 
+- A range takes what the status code's own registration does not: a page (see
+  [A Success That Is Not the Answer](#a-success-that-is-not-the-answer)), or any media type when the status code has no
+  registration of its own. `AddSuccessResponse<Order>(HttpStatusCode.OK)` and
+  `AddSuccessResponse(HttpStatusCode.OK, "*/*")` read JSON as the `Order` and keep a page as a file.
 - The media type is compared without its parameters (`; charset=utf-8`) and without regard to casing.
 - The default never applies to a success status, nor to a status with a registration of its own - also one
   registered without a type (`AddErrorResponse(statusCode)`).
 - Whether a status is a success or an error is decided per status code, by its latest registration.
 - It works the same on every way a response is built: plain, binary, stream-binary and streaming.
 - As for any registered error type, a body that cannot be deserialized to it does not throw.
+
+#### A Success That Is Not the Answer
+
+`HttpClient` follows a redirect by itself, inside its handler and before any `DelegatingHandler` sees the answer, and
+changes the request it sends on:
+
+- it drops the `Authorization` header;
+- after a `301` or `302` a POST goes on as a GET, and after a `303` every method but GET and HEAD does, without its
+  body.
+
+So an API reached over `http://` that redirects to `https://`, or an API behind a sign-in, can answer with a `2xx`
+that is not the answer to the request: a sign-in page, or the API's answer to a GET where a POST was sent. Such a
+success is not a success, on every way a response is built:
+
+| The answer | Is no success when |
+|---|---|
+| A page (`text/html`, `application/xhtml+xml`) | the status has no registration that takes a page - a text registration without a media type, a registration for the page's media type, or a text or file registration for `text/*` or `*/*` (a model of a range takes no page) |
+| The answer to a GET | the request was built by the request builder with another method and sent on as a GET, and no 3xx is registered (a post/redirect/get answers where its redirect leads) |
+
+```csharp
+responseBuilder.AddSuccessResponse<Order>(HttpStatusCode.OK);
+
+// The 302 to https:// is followed, and a sign-in page answers 200 text/html
+var result = await responseBuilder.BuildResponseAsync<Order>(cancellationToken);
+
+// result.IsSuccess  == false
+// result.StatusCode == HttpStatusCode.OK
+// result.Content    == "<!DOCTYPE html>..." (read as an error body is, up to the limit, and not deserialized)
+```
+
+- `BuildResponseAsync` gives the body as text in `Content` and `ContentObject` (`ErrorContent` of
+  `EndpointResponse<TSuccess, TError>` is `null`); the binary, stream-binary and streaming builders give it as
+  `ErrorContent`, with no `ErrorContentObject`.
+- `BuildStreamingResponseAsync<T>`, which has no status to show, throws a `RestClientDeserializationException` with the
+  status and the text, so the page is not taken for an empty stream.
+- An operation that answers with a page registers its media type:
+  `AddSuccessTextResponse(HttpStatusCode.OK, "text/html")` for text, `AddSuccessResponse(HttpStatusCode.OK, "text/html")`
+  for a file. A text or file registration for a range that includes it does as well (`text/*`, `*/*`); a model of a
+  range does not.
+- Any other media type is read as the answer, as before: JSON sent as `text/plain` still is.
+- An answer without a body is no page: a `204`, `205` or `304`, an empty body, or the answer to a HEAD. A body of
+  unknown length - a page read as it arrives - is one.
+- A request sent on with another method than a GET is not judged: a redirect only ever makes a GET, and a handler that
+  overrides the method on purpose (`X-HTTP-Method-Override`) is no redirect.
+- The same page with a 4xx or 5xx status is the error it was.
+- The fix for the redirect is the address: configure the API's `https://` address, so no request (and no
+  `Authorization` header) goes over `http://` first.
+
+**From 2.7:** these checks are new in 2.8.0, and so are its dependency floors. A project that pins
+`Microsoft.Extensions.Http`, `Microsoft.Extensions.Options`, `Microsoft.Extensions.DependencyInjection.Abstractions`,
+`Microsoft.Bcl.AsyncInterfaces` or `System.Text.Json` below 10.0.16 gets `NU1605` on restore - raise the pin. Two
+registrations that 2.7 read as a success need a line now:
+
+- A download that answers with a page (an HTML report, or a file of `text/*` or `*/*`) and is registered with
+  `AddSuccessResponse(status)` registers the page's media type as well:
+  `AddSuccessResponse(HttpStatusCode.OK, "text/html")` (and `"application/xhtml+xml"` for XHTML).
+- An operation that redirects on purpose (a post/redirect/get) registers its 3xx -
+  `AddErrorResponse(HttpStatusCode.SeeOther)` - so the GET its POST is sent on as is the request it expects.
+
+Two results differ from 2.7 as well:
+
+- `BuildStreamingResponseAsync<T>` throws a `RestClientDeserializationException` for a sign-in page, where 2.7 threw
+  the `JsonException` of reading the page as JSON.
+- `ErrorContent` of `EndpointResponse<TSuccess, TError>` is `null` for an error body kept as its text, where 2.7 threw an
+  `InvalidCastException` ([Error Response Deserialization Resilience](#error-response-deserialization-resilience)).
+
+Code generated by Atc.Rest.Api.SourceGenerator registers both from the release that requires Atc.Rest.Client 2.8.0.
 
 #### Error Response Deserialization Resilience
 
@@ -1238,6 +1332,9 @@ responseBuilder.AddErrorResponse<ProblemDetails>(HttpStatusCode.NotFound);
 // Generated result classes handle this via ProblemDetailsFactory.
 var result = await responseBuilder.BuildResponseAsync(x => x, cancellationToken);
 ```
+
+`ErrorContent` of `EndpointResponse<TSuccess, TError>` is `null` then (from 2.8.0; it threw an `InvalidCastException`
+before), and `Content` has the text. `ErrorContent` still throws for a `ContentObject` of another type.
 
 > **Note:** For success responses (2xx), deserialization failures still throw `RestClientDeserializationException` since the response body is the primary payload.
 
@@ -1445,6 +1542,9 @@ public interface IMessageResponseBuilder
     IMessageResponseBuilder AddSuccessResponse<TResponseContent>(HttpStatusCode statusCode, string mediaType);
     IMessageResponseBuilder AddErrorResponse<TResponseContent>(HttpStatusCode statusCode, string mediaType);
 
+    // 💾 A file of a media type (text/html, text/* or */* reads a page as the file)
+    IMessageResponseBuilder AddSuccessResponse(HttpStatusCode statusCode, string mediaType);
+
     // 🧺 The "default" response: every error status without a registration of its own
     IMessageResponseBuilder AddDefaultErrorResponse<TResponseContent>();
     IMessageResponseBuilder AddDefaultErrorResponse();
@@ -1452,6 +1552,7 @@ public interface IMessageResponseBuilder
 
     // 📝 Plain text response support (text/*, bypasses serializer)
     IMessageResponseBuilder AddSuccessTextResponse(HttpStatusCode statusCode);
+    IMessageResponseBuilder AddSuccessTextResponse(HttpStatusCode statusCode, string mediaType);
     IMessageResponseBuilder AddErrorTextResponse(HttpStatusCode statusCode);
 
     Task<TResult> BuildResponseAsync<TResult>(
