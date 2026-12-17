@@ -36,8 +36,16 @@ internal static class StreamRecordReaders
         }
     }
 
-    // JSON Lines (application/jsonl, application/x-ndjson): one JSON value per line. An empty or
-    // whitespace-only line is skipped; the last line needs no line feed.
+    /// <summary>
+    /// JSON Lines (application/jsonl, application/x-ndjson): one JSON value per line. An empty or
+    /// whitespace-only line is skipped; the last line needs no line feed.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <param name="stream">The response body.</param>
+    /// <param name="serializer">The contract serializer an item is deserialized with.</param>
+    /// <param name="maxRecordLength">The most bytes one record may have.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The items, as they are read.</returns>
     public static async IAsyncEnumerable<T?> ReadJsonLinesAsync<T>(
         Stream stream,
         IContractSerializer serializer,
@@ -107,16 +115,27 @@ internal static class StreamRecordReaders
         }
     }
 
-    // Server-sent events (text/event-stream), read as the HTML standard has them: an event is its fields, one per
-    // line, and a blank line; a line ends at LF, CR or CRLF; a line that starts with a colon is a comment; several
-    // data fields are joined with a line feed; the event name is forgotten at every blank line, also when the event
-    // had no data. The JSON is the data of an event.
-    // The item event is the unnamed one (which the standard also calls "message") and the events named in
-    // itemEventNames; such an event must be an item. An event with another name - a heartbeat, a control frame - is
-    // read past without being deserialized, and so is an event without data.
-    // deserialize is the contract serializer of the builder, or the caller's own for a reader that is handed out.
-    // The id is taken at the blank line that ends an event - of an event that is no item as well - so an event the
-    // stream ends in leaves it as it was. onEvent is called for an item only, once it is deserialized.
+    /// <summary>
+    /// Server-sent events (text/event-stream), read as the HTML standard has them: an event is its fields, one per
+    /// line, and a blank line; a line ends at LF, CR or CRLF; a line that starts with a colon is a comment; several
+    /// data fields are joined with a line feed; the event name is forgotten at every blank line, also when the event
+    /// had no data. The JSON is the data of an event.
+    /// The item event is the unnamed one (which the standard also calls "message") and the events named in
+    /// itemEventNames; such an event must be an item. An event with another name - a heartbeat, a control frame - is
+    /// read past without being deserialized, and so is an event without data.
+    /// deserialize is the contract serializer of the builder, or the caller's own for a reader that is handed out.
+    /// The id is taken at the blank line that ends an event - of an event that is no item as well - so an event the
+    /// stream ends in leaves it as it was. onEvent is called for an item only, once it is deserialized.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <param name="stream">The response body.</param>
+    /// <param name="deserialize">Deserializes the data of an item event.</param>
+    /// <param name="maxRecordLength">The most bytes one event may have.</param>
+    /// <param name="itemEventNames">The names of the events that are items, besides the unnamed one.</param>
+    /// <param name="onEvent">Called with the id, name and retry of an item.</param>
+    /// <param name="state">The last event id, shared with the response.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The items, as they are read.</returns>
     public static async IAsyncEnumerable<T?> ReadServerSentEventsAsync<T>(
         Stream stream,
         Func<byte[], T?> deserialize,
@@ -164,9 +183,18 @@ internal static class StreamRecordReaders
         }
     }
 
-    // multipart/mixed: one JSON value per part. The preamble and a part's own headers are read past; a part
-    // is yielded as soon as its body is balanced JSON, not at the next boundary; reading ends at the closing
-    // boundary.
+    /// <summary>
+    /// multipart/mixed: one JSON value per part. The preamble and a part's own headers are read past; a part
+    /// is yielded as soon as its body is balanced JSON, not at the next boundary; reading ends at the closing
+    /// boundary.
+    /// </summary>
+    /// <typeparam name="T">The type of an item.</typeparam>
+    /// <param name="stream">The response body.</param>
+    /// <param name="boundary">The boundary of the parts, from the Content-Type.</param>
+    /// <param name="serializer">The contract serializer an item is deserialized with.</param>
+    /// <param name="maxRecordLength">The most bytes one part may have.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The items, as they are read.</returns>
     public static async IAsyncEnumerable<T?> ReadMultipartMixedAsync<T>(
         Stream stream,
         string boundary,
@@ -232,13 +260,16 @@ internal static class StreamRecordReaders
         }
     }
 
-    // Reads up to the first byte that is no whitespace, and returns what was read from that byte on - or null when
-    // the stream ends before there is one.
+    /// <summary>
+    /// Reads up to the first byte that is no whitespace, and returns what was read from that byte on - or null when
+    /// the stream ends before there is one.
+    /// </summary>
     private static async Task<byte[]?> ReadToContentAsync(
         Stream stream,
         CancellationToken cancellationToken)
     {
         var buffer = new byte[ReadBufferSize];
+
         while (true)
         {
             var read = await stream.ReadChunkAsync(buffer, cancellationToken).ConfigureAwait(false);
@@ -257,7 +288,9 @@ internal static class StreamRecordReaders
         }
     }
 
-    // The line feed between two lines of a body is kept: it is what separated two JSON tokens.
+    /// <summary>
+    /// The line feed between two lines of a body is kept: it is what separated two JSON tokens.
+    /// </summary>
     private static void AppendLine(
         RecordBuffer part,
         JsonCompletenessTracker json,
@@ -273,8 +306,10 @@ internal static class StreamRecordReaders
         json.Add(LineFeed);
     }
 
-    // A delimiter line is the delimiter itself, or the delimiter and "--" for the closing one, with nothing but
-    // spaces and tabs after it. A line that only starts with the delimiter is not one.
+    /// <summary>
+    /// A delimiter line is the delimiter itself, or the delimiter and "--" for the closing one, with nothing but
+    /// spaces and tabs after it. A line that only starts with the delimiter is not one.
+    /// </summary>
     private static MultipartDelimiterKind GetDelimiterKind(
         ArraySegment<byte> line,
         byte[] delimiter)
@@ -287,6 +322,7 @@ internal static class StreamRecordReaders
 
         var rest = span.Slice(delimiter.Length);
         var kind = MultipartDelimiterKind.Part;
+
         if (rest.Length >= 2 && rest[0] == (byte)'-' && rest[1] == (byte)'-')
         {
             rest = rest.Slice(2);

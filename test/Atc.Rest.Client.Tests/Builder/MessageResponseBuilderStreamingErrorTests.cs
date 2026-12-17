@@ -12,6 +12,7 @@ public sealed class MessageResponseBuilderStreamingErrorTests
         get
         {
             var data = new TheoryData<HttpStatusCode>();
+
             foreach (var statusCode in Enum.GetValues<HttpStatusCode>().Distinct().Where(x => (int)x >= 400))
             {
                 data.Add(statusCode);

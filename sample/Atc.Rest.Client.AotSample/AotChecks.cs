@@ -59,6 +59,7 @@ public sealed class AotChecks
         };
 
         var failures = 0;
+
         foreach (var (name, check) in checks)
         {
             try
@@ -142,6 +143,7 @@ public sealed class AotChecks
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes($"[{OrderJson},{OrderJson}]"));
 
         var count = 0;
+
         await foreach (var order in serializer.DeserializeAsyncEnumerable<Order>(stream).ConfigureAwait(false))
         {
             Expect(order?.Title, "Desk");
@@ -351,6 +353,7 @@ public sealed class AotChecks
         Expect(result.IsSuccess, expected: true);
 
         var count = 0;
+
         await foreach (var order in result.Content!.ConfigureAwait(false))
         {
             Expect(order?.Status, OrderStatus.Shipped);
@@ -452,6 +455,7 @@ public sealed class AotChecks
             .ConfigureAwait(false);
 
         var ids = new List<string?>();
+
         await foreach (var order in result.Content!.ConfigureAwait(false))
         {
             Expect(order?.Title, "Desk");
@@ -481,6 +485,7 @@ public sealed class AotChecks
             ServerSentEventReader.Read(response, stream, json => JsonSerializer.Deserialize(json, orderTypeInfo)));
 
         var ids = new List<string?>();
+
         await foreach (var order in result.Content!.ConfigureAwait(false))
         {
             Expect(order?.Title, "Desk");

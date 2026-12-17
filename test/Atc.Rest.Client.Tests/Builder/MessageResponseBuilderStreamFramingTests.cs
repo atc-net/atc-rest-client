@@ -15,6 +15,7 @@ public sealed class MessageResponseBuilderStreamFramingTests
         get
         {
             var data = new TheoryData<StreamFraming, HttpStatusCode>();
+
             foreach (var framing in Enum.GetValues<StreamFraming>())
             {
                 foreach (var statusCode in Enum.GetValues<HttpStatusCode>().Distinct().Where(x => (int)x >= 400))
@@ -32,6 +33,7 @@ public sealed class MessageResponseBuilderStreamFramingTests
         get
         {
             var data = new TheoryData<StreamFraming, HttpStatusCode, string>();
+
             foreach (var framing in Enum.GetValues<StreamFraming>())
             {
                 foreach (var statusCode in new[] { HttpStatusCode.OK, HttpStatusCode.NoContent })
@@ -50,6 +52,7 @@ public sealed class MessageResponseBuilderStreamFramingTests
         get
         {
             var data = new TheoryData<StreamFraming, int>();
+
             foreach (var framing in Enum.GetValues<StreamFraming>())
             {
                 data.Add(framing, int.MaxValue);
@@ -634,8 +637,13 @@ public sealed class MessageResponseBuilderStreamFramingTests
         items.Should().Equal(1, 2);
     }
 
-    // The smallest limit a record of one byte fits in. (A multipart stream has delimiter and header lines, which are
-    // limited to the same length, so it has no limit this small.)
+    /// <summary>
+    /// The smallest limit a record of one byte fits in. (A multipart stream has delimiter and header lines, which are
+    /// limited to the same length, so it has no limit this small.)
+    /// </summary>
+    /// <param name="framing">The framing of the stream.</param>
+    /// <param name="maxRecordLength">The smallest limit the framing allows.</param>
+    /// <returns>A task that completes when the test has run.</returns>
     [Theory]
     [InlineData(StreamFraming.JsonArray, 1)]
     [InlineData(StreamFraming.JsonLines, 1)]
@@ -741,7 +749,9 @@ public sealed class MessageResponseBuilderStreamFramingTests
         exception.WithMessage("*element of the JSON array*");
     }
 
-    // A JSON string of the given length in bytes, quotes included.
+    /// <summary>
+    /// A JSON string of the given length in bytes, quotes included.
+    /// </summary>
     private static string JsonStringOfLength(int length)
         => "\"" + new string('a', length - 2) + "\"";
 

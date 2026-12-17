@@ -137,8 +137,11 @@ public sealed class MessageResponseBuilderStreamFramingRulesTests
         items.Select(x => x!.Name).Should().Equal("a", "b");
     }
 
-    // A line that ends with a carriage return is complete: the item is not held back until the next byte shows
-    // whether a line feed follows.
+    /// <summary>
+    /// A line that ends with a carriage return is complete: the item is not held back until the next byte shows
+    /// whether a line feed follows.
+    /// </summary>
+    /// <returns>A task that completes when the test has run.</returns>
     [Fact]
     public async Task ServerSentEvents_EventEndedByCarriageReturns_IsYieldedAtOnce()
     {
@@ -324,6 +327,7 @@ public sealed class MessageResponseBuilderStreamFramingRulesTests
         {
             Content = new StreamContent(FeedStream.FromText("--b--")),
         };
+
         if (contentType is not null)
         {
             response.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);

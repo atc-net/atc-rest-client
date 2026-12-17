@@ -9,6 +9,7 @@ await using (server.ConfigureAwait(false))
 #pragma warning disable ASP0000
     var provider = services.BuildServiceProvider();
 #pragma warning restore ASP0000
+
     await using (provider.ConfigureAwait(false))
     {
         Console.WriteLine($"Server-sent events with Atc.Rest.Client, against {server.BaseAddress}");

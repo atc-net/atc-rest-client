@@ -17,4 +17,4 @@ internal sealed class TestableStreamBinaryEndpointResponse : StreamBinaryEndpoin
         HttpStatusCode expectedStatusCode,
         string propertyName)
         => InvalidContentAccessException(expectedStatusCode, propertyName);
-}
+}

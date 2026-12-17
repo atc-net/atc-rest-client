@@ -132,6 +132,7 @@ internal abstract class RecordLimitStream : Stream
         }
 
         pendingException = StreamRecordLimit.CreateException(description, MaxLength);
+
         if (accepted == 0)
         {
             throw pendingException;

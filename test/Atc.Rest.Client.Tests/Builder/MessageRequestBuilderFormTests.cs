@@ -22,6 +22,7 @@ public sealed class MessageRequestBuilderFormTests
         // Assert
         var multipart = message.Content.Should().BeOfType<MultipartFormDataContent>().Subject;
         var parts = new List<(string? Name, string Value)>();
+
         foreach (var part in multipart)
         {
             var value = await part.ReadAsStringAsync(TestContext.Current.CancellationToken);

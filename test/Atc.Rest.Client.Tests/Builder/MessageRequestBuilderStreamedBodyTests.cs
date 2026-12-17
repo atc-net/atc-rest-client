@@ -262,7 +262,9 @@ public sealed class MessageRequestBuilderStreamedBodyTests
             flushes.Release();
         }
 
-        // A content that does not flush lets the source go on after the timeout, so the test fails rather than hangs
+        /// <summary>
+        /// A content that does not flush lets the source go on after the timeout, so the test fails rather than hangs
+        /// </summary>
         public Task<bool> WaitForFlushAsync()
             => flushes.WaitAsync(TimeSpan.FromSeconds(5));
 

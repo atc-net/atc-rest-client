@@ -59,7 +59,8 @@ public sealed class SseDemos
             .ConfigureAwait(false);
 
         var clock = Stopwatch.StartNew();
-        await foreach (var tick in response.Content!.ConfigureAwait(false))
+
+        await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             WriteTick(clock, tick);
         }
@@ -82,7 +83,8 @@ public sealed class SseDemos
 
         var clock = Stopwatch.StartNew();
         var items = 0;
-        await foreach (var tick in response.Content!.ConfigureAwait(false))
+
+        await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             WriteTick(clock, tick);
             items++;
@@ -109,6 +111,7 @@ public sealed class SseDemos
 
         Console.WriteLine($"   IsSuccess:          {response.IsSuccess}");
         Console.WriteLine($"   StatusCode:         {(int)response.StatusCode} {response.StatusCode}");
+
         if (response.ErrorContentObject is Problem problem)
         {
             Console.WriteLine($"   ErrorContentObject: {problem.Title} - {problem.Detail}");
@@ -158,10 +161,12 @@ public sealed class SseDemos
 
         var clock = Stopwatch.StartNew();
         var read = 0;
-        await foreach (var tick in response.Content!.ConfigureAwait(false))
+
+        await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             WriteTick(clock, tick);
             read++;
+
             if (read == 3)
             {
                 break;
@@ -191,9 +196,10 @@ public sealed class SseDemos
             .ConfigureAwait(false);
 
         var clock = Stopwatch.StartNew();
+
         try
         {
-            await foreach (var tick in response.Content!.ConfigureAwait(false))
+            await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
                 WriteTick(clock, tick);
             }
@@ -241,7 +247,7 @@ public sealed class SseDemos
                     .BuildStreamingEndpointResponseAsync<PriceTick>(StreamFraming.ServerSentEvents, options, cancellationToken)
                     .ConfigureAwait(false);
 
-                await foreach (var tick in response.Content!.ConfigureAwait(false))
+                await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
                 {
                     WriteTick(clock, tick);
 
@@ -283,7 +289,8 @@ public sealed class SseDemos
             cancellationToken);
 
         var clock = Stopwatch.StartNew();
-        await foreach (var tick in response.Content!.ConfigureAwait(false))
+
+        await foreach (var tick in response.Content!.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             WriteTick(clock, tick);
             Console.WriteLine($"              LastEventId: {response.LastEventId}");

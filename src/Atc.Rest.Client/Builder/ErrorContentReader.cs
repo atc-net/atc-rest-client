@@ -8,10 +8,14 @@ internal static class ErrorContentReader
 {
     private const int InitialCapacity = 8192;
 
-    // The longest array the runtime allocates (Array.MaxLength, which netstandard2.0 does not have)
+    /// <summary>
+    /// The longest array the runtime allocates (Array.MaxLength, which netstandard2.0 does not have)
+    /// </summary>
     private const int MaxCapacity = 0x7FFFFFC7;
 
-    // UTF-32 before UTF-16: its byte order mark starts with that of UTF-16
+    /// <summary>
+    /// UTF-32 before UTF-16: its byte order mark starts with that of UTF-16
+    /// </summary>
     private static readonly Encoding[] EncodingsWithByteOrderMark =
     [
         Encoding.UTF8,
@@ -75,6 +79,7 @@ internal static class ErrorContentReader
 #else
             var read = await stream.ReadAsync(body, length, body.Length - length, cancellationToken).ConfigureAwait(false);
 #endif
+
             if (read == 0)
             {
                 break;

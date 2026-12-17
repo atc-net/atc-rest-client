@@ -178,4 +178,4 @@ public class DefaultJsonContractSerializer : IContractSerializer
 
     private JsonTypeInfo<T> GetTypeInfo<T>()
         => (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
-}
+}

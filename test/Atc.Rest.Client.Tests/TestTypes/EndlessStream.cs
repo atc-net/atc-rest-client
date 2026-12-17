@@ -1,6 +1,8 @@
 namespace Atc.Rest.Client.Tests.TestTypes;
 
-// A response body from a peer that never ends a record: a prefix, then the same byte for as long as it is read.
+/// <summary>
+/// A response body from a peer that never ends a record: a prefix, then the same byte for as long as it is read.
+/// </summary>
 internal sealed class EndlessStream : Stream
 {
     private readonly byte[] prefix;
@@ -42,6 +44,7 @@ internal sealed class EndlessStream : Stream
     {
         var span = buffer.AsSpan(offset, count);
         var read = Interlocked.Read(ref bytesRead);
+
         for (var i = 0; i < span.Length; i++)
         {
             span[i] = read + i < prefix.Length ? prefix[read + i] : filler;

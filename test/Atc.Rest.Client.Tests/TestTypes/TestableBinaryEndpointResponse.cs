@@ -17,4 +17,4 @@ internal sealed class TestableBinaryEndpointResponse : BinaryEndpointResponse
         HttpStatusCode expectedStatusCode,
         string propertyName)
         => InvalidContentAccessException(expectedStatusCode, propertyName);
-}
+}

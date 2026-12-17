@@ -16,4 +16,4 @@ internal sealed class TestableEndpointResponse : EndpointResponse
         HttpStatusCode expectedStatusCode,
         string propertyName)
         => InvalidContentAccessException<TExpected>(expectedStatusCode, propertyName);
-}
+}

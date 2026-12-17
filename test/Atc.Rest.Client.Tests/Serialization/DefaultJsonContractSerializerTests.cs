@@ -177,6 +177,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 
         var items = new List<TestModel?>();
+
         await foreach (var item in sut.DeserializeAsyncEnumerable<TestModel>(stream))
         {
             items.Add(item);
@@ -196,6 +197,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 
         var items = new List<TestModel?>();
+
         await foreach (var item in sut.DeserializeAsyncEnumerable<TestModel>(stream))
         {
             items.Add(item);
@@ -251,6 +253,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 
         var items = new List<int>();
+
         await foreach (var item in sut.DeserializeAsyncEnumerable<int>(stream))
         {
             items.Add(item);
@@ -266,6 +269,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 
         var items = new List<string?>();
+
         await foreach (var item in sut.DeserializeAsyncEnumerable<string>(stream))
         {
             items.Add(item);
@@ -281,6 +285,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 
         var items = new List<int?>();
+
         await foreach (var item in sut.DeserializeAsyncEnumerable<int?>(stream))
         {
             items.Add(item);
@@ -479,6 +484,7 @@ public sealed class DefaultJsonContractSerializerTests
         using var stream = new MemoryStream("""[{"name":"A","value":1},{"name":"B","value":2}]"""u8.ToArray());
 
         var items = new List<TestModel?>();
+
         await foreach (var item in serializer.DeserializeAsyncEnumerable<TestModel>(stream, TestContext.Current.CancellationToken))
         {
             items.Add(item);
