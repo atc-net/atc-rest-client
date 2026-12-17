@@ -13,6 +13,28 @@ public interface IMessageResponseBuilder
     IMessageResponseBuilder AddSuccessResponse(HttpStatusCode statusCode);
 
     /// <summary>
+    /// Registers a status code as a success response without deserialization, for responses of the given media type
+    /// only - a file of that media type.
+    /// </summary>
+    /// <remarks>
+    /// The media type says which files answer the operation: a page (<c>text/html</c>,
+    /// <c>application/xhtml+xml</c>) is the operation's answer only when it is registered (or <c>text/*</c> or
+    /// <c>*/*</c> is), so a download of a page is read as the file, and a sign-in page where a followed redirect
+    /// landed is not taken for an <c>application/pdf</c> one. The body is kept as it is without the media type: as
+    /// bytes, or as text for a text media type. The registration for a media type wins over the registration without
+    /// one for the same status code. A range (<c>text/*</c>, <c>*/*</c>) takes what the registration without a media
+    /// type does not: a page, or any media type when there is none; of two ranges, <c>text/*</c> wins over
+    /// <c>*/*</c>. The media type is compared without its parameters (such as <c>charset</c>) and without regard to
+    /// casing.
+    /// </remarks>
+    /// <param name="statusCode">The HTTP status code to treat as success.</param>
+    /// <param name="mediaType">The media type of the file, e.g. <c>application/pdf</c>, <c>text/html</c> or <c>*/*</c>.</param>
+    /// <returns>The <see cref="IMessageResponseBuilder"/>.</returns>
+    IMessageResponseBuilder AddSuccessResponse(
+        HttpStatusCode statusCode,
+        string mediaType);
+
+    /// <summary>
     /// Registers a status code as a success response with typed content deserialization.
     /// </summary>
     /// <typeparam name="TResponseContent">The type to deserialize the response content to.</typeparam>
@@ -27,8 +49,10 @@ public interface IMessageResponseBuilder
     /// </summary>
     /// <remarks>
     /// Use this when one status code has two bodies that are told apart by their media type. The registration for a
-    /// media type wins over the registration without one for the same status code. The media type is compared
-    /// without its parameters (such as <c>charset</c>) and without regard to casing.
+    /// media type wins over the registration without one for the same status code. A range (<c>text/*</c>,
+    /// <c>*/*</c>) is looked up after the registration without a media type, and never takes a page
+    /// (<c>text/html</c>, <c>application/xhtml+xml</c>): a page is no model. The media type is compared without its
+    /// parameters (such as <c>charset</c>) and without regard to casing.
     /// Whether a status code is a success or an error is decided per status code, by its latest registration.
     /// </remarks>
     /// <typeparam name="TResponseContent">The type to deserialize the response content to.</typeparam>
@@ -92,6 +116,26 @@ public interface IMessageResponseBuilder
     IMessageResponseBuilder AddSuccessTextResponse(HttpStatusCode statusCode);
 
     /// <summary>
+    /// Registers a status code as a success response whose body is text of the given media type, returned as it came
+    /// as a <see cref="string"/>.
+    /// </summary>
+    /// <remarks>
+    /// The media type says which text answers the operation: a page (<c>text/html</c>,
+    /// <c>application/xhtml+xml</c>) is the operation's answer only when it is registered (or <c>text/*</c> or
+    /// <c>*/*</c> is), so a sign-in page where a followed redirect landed is not taken for a <c>text/plain</c> answer.
+    /// <see cref="AddSuccessTextResponse(HttpStatusCode)"/> takes text of any media type, a page too.
+    /// A range (<c>text/*</c>, <c>*/*</c>) takes what the registration without a media type does not: a page, or any
+    /// media type when there is none; of two ranges, <c>text/*</c> wins over <c>*/*</c>.
+    /// The media type is compared without its parameters (such as <c>charset</c>) and without regard to casing.
+    /// </remarks>
+    /// <param name="statusCode">The HTTP status code to treat as success.</param>
+    /// <param name="mediaType">The media type of the text, e.g. <c>text/plain</c>, <c>text/html</c> or <c>text/*</c>.</param>
+    /// <returns>The <see cref="IMessageResponseBuilder"/>.</returns>
+    IMessageResponseBuilder AddSuccessTextResponse(
+        HttpStatusCode statusCode,
+        string mediaType);
+
+    /// <summary>
     /// Registers a status code as an error response whose body is plain text.
     /// The body is returned verbatim as a <see cref="string"/> without any JSON
     /// or other deserialization.
@@ -114,7 +158,8 @@ public interface IMessageResponseBuilder
     /// <remarks>
     /// <para>
     /// The type registered for a response is looked up in this order: the status code and the media type of the
-    /// response, the status code, and - for an error response only - this default.
+    /// response, the status code, the status code and a range that includes the media type (<c>text/*</c>, then
+    /// <c>*/*</c>), and - for an error response only - this default.
     /// </para>
     /// <para>
     /// It applies to every status that is not a success and has no registration, on every way a response is built.
@@ -235,11 +280,15 @@ public interface IMessageResponseBuilder
     /// </para>
     /// <para>
     /// This method returns an empty enumerable if the response is null or has a non-success status code.
+    /// A success that is not the answer to the request - a page where a followed redirect landed, or the answer to
+    /// the GET a redirect sent the request on as - throws a <see cref="RestClientDeserializationException"/> with its
+    /// status and its text instead, so it is not taken for an empty stream.
     /// </para>
     /// </remarks>
     /// <typeparam name="T">The type of items to deserialize from the stream.</typeparam>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>An async enumerable of deserialized items, or an empty enumerable if the response is null or failed.</returns>
+    /// <exception cref="RestClientDeserializationException">The response is a success that is not the answer to the request.</exception>
     IAsyncEnumerable<T?> BuildStreamingResponseAsync<T>(
         CancellationToken cancellationToken = default);
 

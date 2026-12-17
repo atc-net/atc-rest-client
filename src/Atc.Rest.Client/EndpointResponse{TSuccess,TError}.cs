@@ -47,5 +47,21 @@ public class EndpointResponse<TSuccess, TError>
     /// <summary>
     /// Gets the error content if the request failed; otherwise, null.
     /// </summary>
-    public TError? ErrorContent => !IsSuccess ? CastContent<TError>() : default;
+    /// <remarks>
+    /// Null as well when the error body is no <typeparamref name="TError"/> and is kept as its text: when it could not
+    /// be deserialized, or the response is a success that is not the answer to the request (a page where a followed
+    /// redirect landed). The text is in <see cref="EndpointResponse.Content"/>.
+    /// </remarks>
+    public TError? ErrorContent
+        => IsSuccess || IsErrorText
+            ? default
+            : CastContent<TError>();
+
+    /// <summary>
+    /// The error body kept as its text, where it is no <typeparamref name="TError"/>
+    /// </summary>
+    private bool IsErrorText
+        => ContentObject is string text &&
+           ContentObject is not TError &&
+           string.Equals(text, Content, StringComparison.Ordinal);
 }

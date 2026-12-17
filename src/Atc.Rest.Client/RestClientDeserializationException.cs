@@ -73,6 +73,26 @@ public class RestClientDeserializationException : Exception
     }
 
     /// <summary>
+    /// Initializes a new instance of the <see cref="RestClientDeserializationException"/> class for content that is
+    /// not read at all, as it is not the answer to the request.
+    /// </summary>
+    /// <param name="message">The error message.</param>
+    /// <param name="statusCode">The HTTP status code of the response.</param>
+    /// <param name="rawContent">The raw content of the response.</param>
+    /// <param name="targetType">The target type the content would have been deserialized to.</param>
+    internal RestClientDeserializationException(
+        string message,
+        HttpStatusCode statusCode,
+        string rawContent,
+        Type? targetType)
+        : base(message)
+    {
+        StatusCode = statusCode;
+        RawContent = rawContent;
+        TargetType = targetType;
+    }
+
+    /// <summary>
     /// Gets the HTTP status code of the response.
     /// </summary>
     public HttpStatusCode StatusCode { get; }

@@ -325,6 +325,65 @@ public class EndpointResponseTests
     }
 
     [Fact]
+    public void ErrorContent_WhenContentObjectIsTheErrorText_ReturnsNull()
+    {
+        // Arrange - an error body that could not be deserialized is kept as its text
+        var headers = new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal);
+        var sut = new EndpointResponse<SuccessResponse, BadResponse>(
+            isSuccess: false,
+            HttpStatusCode.NotFound,
+            "Not Found",
+            "Not Found",
+            headers);
+
+        // Act
+        var errorContent = sut.ErrorContent;
+
+        // Assert
+        errorContent.Should().BeNull();
+        sut.Content.Should().Be("Not Found");
+    }
+
+    [Fact]
+    public void ErrorContent_WhenTheErrorTypeIsText_ReturnsTheText()
+    {
+        // Arrange
+        var headers = new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal);
+        var sut = new EndpointResponse<SuccessResponse, string>(
+            isSuccess: false,
+            HttpStatusCode.NotFound,
+            "Not Found",
+            "Not Found",
+            headers);
+
+        // Act
+        var errorContent = sut.ErrorContent;
+
+        // Assert
+        errorContent.Should().Be("Not Found");
+    }
+
+    [Fact]
+    public void ErrorContent_WhenContentObjectIsAnotherText_ThrowsInvalidCastException()
+    {
+        // Arrange - a string that is not the body's text is no fallback
+        var headers = new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal);
+        var sut = new EndpointResponse<SuccessResponse, BadResponse>(
+            isSuccess: false,
+            HttpStatusCode.NotFound,
+            "Not Found",
+            "something else",
+            headers);
+
+        // Act
+        var act = () => _ = sut.ErrorContent;
+
+        // Assert
+        act.Should().Throw<InvalidCastException>()
+            .WithMessage("*BadResponse*");
+    }
+
+    [Fact]
     public void InvalidContentAccessException_WithValueType_ContainsExpectedType()
     {
         // Arrange
