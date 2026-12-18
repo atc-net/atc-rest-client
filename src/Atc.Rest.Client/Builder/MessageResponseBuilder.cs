@@ -656,22 +656,24 @@ internal class MessageResponseBuilder : IMessageResponseBuilder
     {
         var mediaType = GetMediaTypeWithoutParameters(responseMessage.Content?.Headers.ContentType?.MediaType);
 
-        return IsPageWithBody(responseMessage, mediaType) &&
+        return DeclaresPage(responseMessage, mediaType) &&
                GetPageRegistration(responseMessage.StatusCode, mediaType!) is null;
     }
 
     /// <summary>
-    /// A page, with a body: an answer without one - a 204, 205 or 304, an empty one, or the answer to a HEAD - is no
-    /// page. A body of unknown length is one: a page read as it arrives has no length yet.
+    /// A page, by the headers of the answer: an answer without a body - a 204, 205 or 304, or an empty one - is no
+    /// page. A body of unknown length is one: a page read as it arrives has no length yet. The answer to a HEAD is
+    /// judged by its media type alone: a HEAD is followed to a sign-in page as a HEAD, its headers are those of the
+    /// body it would have, and its length tells nothing - a page that sends none reads as 0 once the answer is
+    /// buffered.
     /// </summary>
-    private static bool IsPageWithBody(
+    private static bool DeclaresPage(
         HttpResponseMessage responseMessage,
         string? mediaType)
         => mediaType is not null &&
            IsPage(mediaType) &&
            responseMessage.StatusCode is not (HttpStatusCode.NoContent or HttpStatusCode.ResetContent or HttpStatusCode.NotModified) &&
-           responseMessage.Content!.Headers.ContentLength != 0 &&
-           responseMessage.RequestMessage?.Method != HttpMethod.Head;
+           (responseMessage.RequestMessage?.Method == HttpMethod.Head || responseMessage.Content!.Headers.ContentLength != 0);
 
     private static bool IsPage(string mediaType)
         => string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase) ||
@@ -788,7 +790,7 @@ internal class MessageResponseBuilder : IMessageResponseBuilder
         var mediaType = GetMediaTypeWithoutParameters(responseMessage.Content?.Headers.ContentType?.MediaType);
         var isSuccess = IsSuccessStatus(responseMessage);
 
-        if (IsPageWithBody(responseMessage, mediaType))
+        if (DeclaresPage(responseMessage, mediaType))
         {
             var forPage = GetPageRegistration(statusCode, mediaType!);
 
