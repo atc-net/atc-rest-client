@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.1](https://github.com/atc-net/atc-rest-client/compare/v2.8.0...v2.8.1) (2026-12-18)
+
+
+### Bug fixes
+
+* **response:** judge the answer to a HEAD by its media type ([6b62a01](https://github.com/atc-net/atc-rest-client/commit/6b62a0128a01e77a1abab2b85a926fb45ed91b02))
+
 ## [2.8.0](https://github.com/atc-net/atc-rest-client/compare/v2.7.0...v2.8.0) (2026-12-17)
 
 
