@@ -240,16 +240,10 @@ public sealed class MessageResponseBuilderUnansweredTests
     }
 
     [Fact]
-    public async Task BuildResponseAsync_PageAnsweringAHead_IsNotJudged()
+    public async Task BuildResponseAsync_PageAnsweringAHead_IsNoSuccess()
     {
-        // Arrange - the answer to a HEAD names the page's media type and length, without the page
-        using var response = new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            RequestMessage = new HttpRequestMessage(HttpMethod.Head, "https://orders.contoso.example/orders/1"),
-            Content = new ByteArrayContent([]),
-        };
-        response.Content.Headers.ContentType = new MediaTypeHeaderValue("text/html");
-        response.Content.Headers.ContentLength = 4096;
+        // Arrange - a HEAD is followed to the sign-in as a HEAD: its answer has the page's headers, without the page
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: 4096);
         var sut = CreateSut(response);
         sut.AddSuccessResponse(HttpStatusCode.OK);
 
@@ -257,7 +251,223 @@ public sealed class MessageResponseBuilderUnansweredTests
         var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
 
         // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.StatusCode.Should().Be(HttpStatusCode.OK);
+        result.Content.Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(SuccessStatusCodesWithABody))]
+    public async Task BuildResponseAsync_PageAnsweringAHeadForAnyStatus_IsNoSuccess(
+        HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateHeadResponse(statusCode, "text/html; charset=utf-8", contentLength: 4096);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse<SuccessResponse>(statusCode);
+
+        // Act
+        var result = await sut.BuildResponseAsync<SuccessResponse>(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.StatusCode.Should().Be(statusCode);
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_PageOfUnknownLengthAnsweringAHead_IsNoSuccess()
+    {
+        // Arrange
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: null);
+        response.Content.Headers.ContentLength.Should().BeNull();
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("text/html", "text/html")]
+    [InlineData("text/*", "text/html")]
+    [InlineData("*/*", "text/html")]
+    [InlineData("application/xhtml+xml", "application/xhtml+xml")]
+    public async Task BuildResponseAsync_PageAnsweringAHeadOfARegisteredPage_IsTheAnswer(
+        string registeredMediaType,
+        string pageMediaType)
+    {
+        // Arrange - a HEAD of an HTML download: the page is the operation's answer, and is registered
+        using var response = CreateHeadResponse(HttpStatusCode.OK, pageMediaType, contentLength: 4096);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK, registeredMediaType);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_PageAnsweringAHeadForATextResponse_IsTheAnswer()
+    {
+        // Arrange
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: 4096);
+        var sut = CreateSut(response);
+        sut.AddSuccessTextResponse(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_PageOfLengthZeroAnsweringAHead_IsNoSuccess()
+    {
+        // Arrange - the length of a HEAD's answer tells nothing: a page that sends none reads as 0 once buffered
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: 0);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_PageOfLengthZeroAnsweringAHeadOfARegisteredPage_IsTheAnswer()
+    {
+        // Arrange
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: 0);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK, "text/html");
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.ResetContent)]
+    [InlineData(HttpStatusCode.NotModified)]
+    public async Task BuildResponseAsync_PageMediaTypeAnsweringAHeadWithoutABody_IsNotJudged(
+        HttpStatusCode statusCode)
+    {
+        // Arrange
+        using var response = CreateHeadResponse(statusCode, "text/html", contentLength: 4096);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(statusCode);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_JsonAnsweringAHead_IsTheAnswer()
+    {
+        // Arrange - the headers of the GET of the operation
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "application/json", contentLength: 64);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse<SuccessResponse>(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildResponseAsync<SuccessResponse>(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task BuildBinaryResponseAsync_PageAnsweringAHead_IsNoSuccess()
+    {
+        // Arrange
+        using var response = CreateHeadResponse(HttpStatusCode.OK, "text/html", contentLength: 4096);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildBinaryResponseAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorContent.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BuildResponseAsync_HeadRedirectedToASignInPageWithoutALength_IsNoSuccess(
+        bool buffered)
+    {
+        // Arrange - the sign-in page sends no length: once the empty answer is buffered, its length reads as 0
+        await using var signIn = LoopbackServer.Start((response, _) => response.WriteHeadAsync(
+            HttpStatusCode.OK,
+            "text/html; charset=utf-8"));
+        await using var redirect = LoopbackServer.Start((response, _) => response.WriteHeadAsync(
+            HttpStatusCode.Found,
+            contentType: null!,
+            ("Location", new Uri(signIn.Uri, "sign-in").ToString()),
+            ("Content-Length", "0")));
+        using var http = new HttpClient { BaseAddress = redirect.Uri };
+        using var request = new MessageRequestBuilder("/devices/2", serializer).Build(HttpMethod.Head);
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+
+        if (buffered)
+        {
+            await response.Content.LoadIntoBufferAsync(TestContext.Current.CancellationToken);
+        }
+
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK);
+
+        // Act
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.RequestMessage!.Method.Should().Be(HttpMethod.Head);
+        result.IsSuccess.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task BuildResponseAsync_HeadRedirectedToASignInPage_IsNoSuccess()
+    {
+        // Arrange - a real HttpClient follows the 302 for a HEAD as a HEAD, to a sign-in page that sends its headers
+        await using var signIn = LoopbackServer.Start((response, _) => response.WriteHeadAsync(
+            HttpStatusCode.OK,
+            "text/html; charset=utf-8",
+            ("Content-Length", SignInPage.Length.ToString(CultureInfo.InvariantCulture))));
+        await using var redirect = LoopbackServer.Start((response, _) => response.WriteHeadAsync(
+            HttpStatusCode.Found,
+            contentType: null!,
+            ("Location", new Uri(signIn.Uri, "sign-in").ToString()),
+            ("Content-Length", "0")));
+        using var http = new HttpClient { BaseAddress = redirect.Uri };
+        using var request = new MessageRequestBuilder("/devices/2", serializer).Build(HttpMethod.Head);
+
+        // Act
+        using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
+        var sut = CreateSut(response);
+        sut.AddSuccessResponse(HttpStatusCode.OK);
+        var result = await sut.BuildResponseAsync(r => r, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.RequestMessage!.Method.Should().Be(HttpMethod.Head);
+        response.Content.Headers.ContentLength.Should().Be(SignInPage.Length);
+        result.IsSuccess.Should().BeFalse();
+        result.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -1233,6 +1443,25 @@ public sealed class MessageResponseBuilderUnansweredTests
         request.Method = sent;
         request.RequestUri = new Uri("https://orders.contoso.example/orders");
         return request;
+    }
+
+    /// <summary>
+    /// The answer to a HEAD: the headers of a body, without the body
+    /// </summary>
+    private static HttpResponseMessage CreateHeadResponse(
+        HttpStatusCode statusCode,
+        string mediaType,
+        long? contentLength)
+    {
+        var response = new HttpResponseMessage(statusCode)
+        {
+            RequestMessage = new HttpRequestMessage(HttpMethod.Head, "https://login.contoso.example/sign-in"),
+            Content = new ByteArrayContent([]),
+        };
+
+        response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(mediaType);
+        response.Content.Headers.ContentLength = contentLength;
+        return response;
     }
 
     private static HttpResponseMessage CreateResponse(
